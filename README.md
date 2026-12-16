@@ -28,6 +28,8 @@ A React + Vite + Firebase workout tracking application built for logging progres
 ## Project Structure
 
 ```text
+api/
+└── coach.js                        # Vercel serverless proxy for Gemini API (keeps GEMINI_API_KEY secret)
 src/
 ├── App.jsx                         # Main application shell, Dashboard, Logger, History, Profile, Admin
 ├── firebase.js                     # Firebase initialization, Auth, Firestore offline cache, appId
@@ -36,6 +38,7 @@ src/
 └── components/
     ├── AuthScreen.jsx              # Lazy-loaded Email/Password & Google Sign-In screen
     ├── AnalyticsCharts.jsx         # Lazy-loaded Recharts Volume, 1RM, and Body Weight charts
+    ├── GravitasLogo.jsx            # Gravitas SVG icon & mark components
     └── WatchView.jsx               # Lazy-loaded compact #watch view
 ```
 
@@ -47,7 +50,7 @@ src/
    ```
 
 2. **Configure environment variables:**
-   Create a `.env` file in the project root:
+   Create a `.env` file in the project root for local development:
    ```env
    VITE_FIREBASE_API_KEY=your_api_key
    VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
@@ -56,8 +59,13 @@ src/
    VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
    VITE_FIREBASE_APP_ID=your_firebase_app_id
    VITE_APP_ID=overload-tracker
+   # Optional for local `npm run dev` only (do NOT set VITE_GEMINI_API_KEY in Vercel production):
    VITE_GEMINI_API_KEY=your_gemini_api_key
    ```
+
+   **Vercel Production Deployment:**
+   - Add `VITE_FIREBASE_*` and `VITE_APP_ID` as standard Environment Variables.
+   - Add **`GEMINI_API_KEY`** (without `VITE_`) as a **Vercel Secret / Sensitive Environment Variable**—[`/api/coach.js`](api/coach.js) proxies Gemini requests server-side so the key is never exposed to the browser.
 
 3. **Firebase Console setup:**
    - Enable **Email/Password** and **Google** under **Authentication → Sign-in method**.

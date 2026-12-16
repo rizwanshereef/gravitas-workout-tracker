@@ -8,6 +8,7 @@ Compact reference of the codebase architecture, Firestore schema, and convention
 - **AI:** Google Gemini REST API (`gemini-3-flash-preview` via `VITE_GEMINI_API_KEY`)
 
 ## File Map
+- `api/coach.js` — Vercel serverless proxy (`POST /api/coach`) reading `process.env.GEMINI_API_KEY` server-side.
 - `src/firebase.js` — Exports `app`, `auth`, `db`, `appId` (`__app_id` fallback to `import.meta.env.VITE_APP_ID || 'default-app-id'`).
 - `src/data/workoutCatalog.js` — Exports `DEFAULT_WORKOUT_SEQUENCE`, `DEFAULT_STRETCHES`, `DEFAULT_AI_INSIGHTS`, `DEFAULT_TEMPLATES`, `DEFAULT_CATEGORY_EXERCISES`, and combined `DEFAULT_CATALOG`.
 - `src/components/AuthScreen.jsx` — Lazy-loaded Email/Password & `GoogleAuthProvider` (`signInWithPopup`) auth screen; creates/backfills `profiles/{uid}` (`name`, `email`, `role`, `createdAt`, `isAmoled`).
@@ -38,8 +39,9 @@ Compact reference of the codebase architecture, Firestore schema, and convention
 - **History Tab:** Real-time `onSnapshot` sorted newest-first, with inline **Delete / Cancel** confirmation (`handleDeleteWorkoutLog`).
 - **Admin Console:** Role toggle, global AI toggles, per-user **Coach: ON/OFF** (`aiCoachDisabled`) and **Insights: ON/OFF** (`aiInsightsDisabled`), per-user usage stats (`workoutsLogged`, `aiUsageCount`, `aiCoachCalls`, `aiInsightsCalls`, `lastAiUsedAt`), and **Workout Catalog Manager** (`handleAddCatalogExercise` / `handleRemoveCatalogExercise`).
 
-## Environment Variables (`.env`)
-- `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_APP_ID`, `VITE_GEMINI_API_KEY`
+## Environment Variables
+- **Client Config (`.env` & Vercel):** `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_APP_ID`
+- **Server Secret (Vercel):** `GEMINI_API_KEY` (used by `api/coach.js`; `VITE_GEMINI_API_KEY` is only used as a local `import.meta.env.DEV` fallback when running `vite` without `vercel dev`)
 
 ## Security Rules Summary
 - `users/{userId}/{document=**}`: owner read/write.

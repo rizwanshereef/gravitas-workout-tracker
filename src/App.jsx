@@ -316,23 +316,35 @@ function TrackerDashboard({ user, userProfile, aiConfig, updateAiConfig }) {
     ).catch((err) => console.error('Failed to track AI usage:', err));
   };
 
-  // Gemini API helper with exponential backoff
+  // Gemini API helper with exponential backoff (uses /api/coach proxy in production)
   const callGeminiAPI = async (userPrompt, systemInstruction, featureType = 'coach') => {
-    const apiKey = import.meta.env.VITE_GEMINI_API_KEY || "";
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-    const payload = {
-      contents: [{ parts: [{ text: userPrompt }] }],
-      systemInstruction: { parts: [{ text: systemInstruction }] }
-    };
-
+    const localDevKey = import.meta.env.DEV ? (import.meta.env.VITE_GEMINI_API_KEY || "") : "";
     const delays = [1000, 2000, 4000, 8000, 16000];
+
     for (let attempt = 0; attempt <= delays.length; attempt++) {
       try {
-        const response = await fetch(apiUrl, {
+        let response = await fetch('/api/coach', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ userPrompt, systemInstruction })
         });
+
+        let isDirectFallback = false;
+        if (response.status === 404 && localDevKey) {
+          isDirectFallback = true;
+          response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${localDevKey}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] }
+              })
+            }
+          );
+        }
+
         if (!response.ok) {
           if (attempt < delays.length) {
             await new Promise(res => setTimeout(res, delays[attempt]));
@@ -340,8 +352,11 @@ function TrackerDashboard({ user, userProfile, aiConfig, updateAiConfig }) {
           }
           throw new Error(`API error: ${response.status}`);
         }
+
         const result = await response.json();
-        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const text = isDirectFallback
+          ? result?.candidates?.[0]?.content?.parts?.[0]?.text
+          : result?.text;
         if (text) {
           trackAiUsage(featureType);
           return text;
